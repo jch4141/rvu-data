@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RVU tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* VOICE: clinical work tool, quick to tap between patients, numbers first.
+   IDEA: the end-of-day billing sheet: a tally card with running totals against goal.
+   PICTURE: the live day readout (big RVU number + goal meter) above the tappable code sheet.
+   COLOUR and TYPE: white, ink, slate for on-target, red for short; Source Serif 4 figures, Inter body.
+   LAYOUT: tab row, readout band, code grid; week/month/year as ruled tables. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#5b6870,#9aabb4);--rule:light-dark(#d5dde1,#2a3a42);--pan:light-dark(#e3ecf0,#18262d);--red:light-dark(#c90f08,#ff6a5f);--sl:light-dark(#2e6f8e,#7fb6d1);--chip:light-dark(#f4f7f8,#16232a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Source Serif 4",Georgia,serif;font-weight:600}
+h1{font-size:32px;line-height:1.05;margin:0}h2{font-size:22px;margin:28px 0 10px;text-wrap:balance}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+header{border-bottom:1px solid var(--rule);padding:16px 0 0;position:sticky;top:0;background:var(--bg);z-index:5}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.tab0{width:14px;height:22px;background:var(--red)}
+#sync{margin-left:auto;font-size:13px;color:var(--mut)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:10px}
+nav button{flex:none;border:0;background:none;font:500 15px Inter,sans-serif;color:var(--mut);padding:10px 12px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-current=true]{color:var(--ink);border-color:var(--red)}
+button,input,select{font:inherit;color:inherit}
+.btn{border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,nav button:focus-visible,.code:focus-visible{outline:2px solid var(--sl);outline-offset:2px}
+input,select{border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:8px 10px;min-height:44px;font-size:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;padding:22px 0;border-bottom:1px solid var(--rule)}
+.big{font-size:clamp(56px,10vw,96px);line-height:1}.big small{font-size:22px;color:var(--mut);font-family:Inter,sans-serif;font-weight:500;margin-left:8px}
+.meter{height:12px;background:var(--pan);border-radius:6px;overflow:hidden;margin:12px 0 6px}.meter i{display:block;height:100%;background:var(--sl)}
+.meter.short i{background:var(--red)}
+.halves{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.half{background:var(--pan);border-radius:8px;padding:12px 14px;border:2px solid transparent;cursor:pointer;text-align:left}
+.half[aria-pressed=true]{border-color:var(--ink)}.half b{display:block;font-size:30px;font-family:"Source Serif 4",serif}
+.pos{color:var(--sl)}.neg{color:var(--red)}.mut{color:var(--mut);font-size:14px}
+.cat{margin:18px 0 6px;font-weight:600;font-size:14px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.code{position:relative;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;border:1px solid var(--rule);background:var(--chip);border-radius:8px;padding:8px 10px;min-height:52px;cursor:pointer}
+.code:active{transform:scale(.98)}.code .r{color:var(--mut);font-size:13px;white-space:nowrap}
+.code.flash{animation:fl .5s ease-out}@keyframes fl{0%{background:var(--sl);color:#fff;border-color:var(--sl)}100%{}}
+.pop{color:var(--sl);font-weight:600;opacity:0}.pop.go{animation:pp 2.2s forwards}@keyframes pp{0%{opacity:0;transform:translateY(6px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+.btn:disabled{opacity:.45;cursor:default}
+@media(prefers-reduced-motion:reduce){.code.flash,.pop.go{animation:none}.pop.go{opacity:1}}
+.badge{position:absolute;top:-7px;right:-6px;background:var(--sl);color:#fff;font-size:12px;border-radius:10px;padding:0 7px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut);font-size:13px}
+tfoot td{font-weight:600;border-top:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.panel{background:var(--pan);border-radius:8px;padding:14px 16px}
+.kv{display:flex;justify-content:space-between;padding:4px 0}.kv b{font-family:"Source Serif 4",serif;font-size:18px}
+.bar{height:8px;background:var(--rule);border-radius:4px;min-width:60px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sl)}
+td input{width:90px;min-height:36px;padding:4px 6px;text-align:right}
+.ent{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule);align-items:center}
+.x{border:0;background:none;min-width:44px;min-height:40px;cursor:pointer;color:var(--red);font-size:20px}
+#banner{display:none;background:light-dark(#fff3e0,#3a2a10);padding:10px 14px;border-radius:6px;margin-top:12px;font-size:14px}
+.edit td{padding:4px}.edit input,.edit select{width:100%;min-height:38px}
+main{padding-bottom:60px}
+@media(max-width:600px){.read{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><span class="tab0"></span><h1>RVU tracker</h1><span id="sync">Connecting…</span></div>
+  <nav id="nav"><button data-v="log">Log</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Fiscal year</button><button data-v="set">Codes &amp; goals</button></nav>
+</div></header>
+<main class="wrap"><div id="banner"></div><div id="view"><p class="mut" style="padding:30px 0">Loading your codes and RVUs…</p></div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2=n=>(Math.round(n*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});
+const f0=n=>Math.round(n).toLocaleString();
+const usd=n=>'$'+Math.round(n).toLocaleString();
+const sg=n=>`<span class="${n>=0?'pos':'neg'}">${n>=0?'+':''}${f2(n)}</span>`;
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const monOf=s=>{const d=pd(s);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ds(d)};
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const today=ds(new Date());const U=[];
+function pushU(id,half,key,label){const p=S.days[id]?.[half]?.[key];U.push({id,half,key,prev:p?{...p}:null,label});if(U.length>50)U.shift()}
+function flash(id,msg){const b=id&&document.querySelector(`[data-add="${CSS.escape(id)}"]`);if(b){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}const p=document.getElementById('pop');if(p){p.textContent=msg;p.classList.remove('go');void p.offsetWidth;p.classList.add('go')}}
+const S={set:null,days:{},view:'log',date:today,half:new Date().getHours()<12?'am':'pm',week:monOf(today),month:today.slice(0,7),fy:null,q:'',draft:null,ready:false};
+let db=null,dl=null;const dirty={},timers={},chain={},ver={};
+const edit=id=>{const c=JSON.parse(JSON.stringify(S.days[id]||{am:{},pm:{}}));c.am??={};c.pm??={};return S.days[id]=c};
+
+/* ---------- calculations ---------- */
+const halfTot=h=>Object.values(h||{}).reduce((a,e)=>a+(+e.n||0)*(+e.r||0),0);
+const dayTot=id=>{const d=S.days[id];return d?halfTot(d.am)+halfTot(d.pm):0};
+const HD={full:2,am:1,pm:1,off:0};
+const isoWk=id=>{const d=pd(id);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7)};
+const legacySched=()=>[{from:'2000-01-01',a:(S.set?.weekday||[42,42,21,0,42,0,0]).map(v=>{const h=+S.set?.goals?.half||21;return v>=2*h-0.01?'full':v>0?'am':'off'}),b:null}];
+const scheds=()=>{const l=S.set?.schedules?.length?S.set.schedules:legacySched();return [...l].sort((x,y)=>x.from<y.from?-1:1)};
+const schedFor=id=>{let c=null;for(const x of scheds())if(x.from<=id)c=x;return c};
+const dayKind=id=>{const x=schedFor(id);if(!x)return 'off';const w=x.b&&Math.ceil(pd(id).getDate()/7)%2===0?x.b:x.a;return w[(pd(id).getDay()+6)%7]||'off'};
+const halfOn=(id,h)=>{const k=dayKind(id);return k==='full'||k===h};
+const wdGoal=id=>HD[dayKind(id)]*(+S.set?.goals?.half||0);
+const daysIn=(ym)=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate()};
+const monthIds=ym=>Array.from({length:daysIn(ym)},(_,i)=>`${ym}-${pad(i+1)}`);
+const monthTot=ym=>Object.keys(S.days).filter(k=>k.startsWith(ym)).reduce((a,k)=>a+dayTot(k),0);
+const offOf=ym=>{const v=S.set.official?.[ym];return v===undefined||v===null||v===''?null:+v};
+const paidTot=ym=>offOf(ym)??monthTot(ym);
+const mGoal=ym=>{const o=S.set.monthOverride?.[ym]||{},g=S.set.goals;return{g:o.g??g.monthly,c:o.c??g.contract}};
+const fyStartYear=ym=>{const[y,m]=ym.split('-').map(Number);return m>=S.set.fyStart?y:y-1};
+const fyMonths=y=>Array.from({length:12},(_,i)=>{const m=(S.set.fyStart-1+i)%12+1;return `${m<S.set.fyStart?y+1:y}-${pad(m)}`});
+function counts(ids){const c={};for(const id of ids){const d=S.days[id];if(!d)continue;for(const h of[d.am,d.pm])for(const[k,e]of Object.entries(h||{})){if(k==='manual')continue;c[k]??={n:0,rvu:0,nm:e.nm,trk:e.trk};c[k].n+=+e.n||0;c[k].rvu+=(+e.n||0)*(+e.r||0)}}return c}
+const daysOfMonth=ym=>Object.keys(S.days).filter(k=>k.startsWith(ym));
+const codeById=id=>S.set.codes.find(c=>c.id===id);
+function groups(ids){const c=counts(ids),g={};for(const gname of trackNames())g[gname]=0;for(const[k,v]of Object.entries(c)){const t=codeById(k)?.track||v.trk;if(t)g[t]=(g[t]||0)+v.n}return g}
+const trackNames=()=>[...new Set(S.set.codes.map(c=>c.track).filter(Boolean))];
+
+/* ---------- saving ---------- */
+function touch(id){dirty[id]=true;ver[id]=(ver[id]||0)+1;clearTimeout(timers[id]);timers[id]=setTimeout(()=>saveDay(id),700);setSync('Saving…')}
+/* ---------- GitHub storage: settings.json and days/YYYY.json in a private repo ---------- */
+const DEFAULT_SETTINGS={"codes": [{"id": "c00", "name": "Tobacco cessation", "rvu": 0.24, "cat": "E/M visits", "track": ""}, {"id": "c01", "name": "Consult 3", "rvu": 1.8, "cat": "E/M visits", "track": ""}, {"id": "c02", "name": "Consult 4", "rvu": 2.69, "cat": "E/M visits", "track": ""}, {"id": "c03", "name": "Consult 5", "rvu": 3.75, "cat": "E/M visits", "track": ""}, {"id": "c04", "name": "New 3", "rvu": 1.6, "cat": "E/M visits", "track": ""}, {"id": "c05", "name": "New 4", "rvu": 2.6, "cat": "E/M visits", "track": ""}, {"id": "c06", "name": "New 5", "rvu": 3.5, "cat": "E/M visits", "track": ""}, {"id": "c07", "name": "Est 3", "rvu": 1.3, "cat": "E/M visits", "track": ""}, {"id": "c08", "name": "Est 4", "rvu": 1.92, "cat": "E/M visits", "track": ""}, {"id": "c09", "name": "Est 5", "rvu": 2.8, "cat": "E/M visits", "track": ""}, {"id": "c10", "name": "G code", "rvu": 0.3, "cat": "E/M visits", "track": ""}, {"id": "c53", "name": "Video 10 mins", "rvu": 0.7, "cat": "Virtual visits", "track": ""}, {"id": "c54", "name": "Video 3", "rvu": 1.3, "cat": "Virtual visits", "track": ""}, {"id": "c55", "name": "Video 4", "rvu": 1.92, "cat": "Virtual visits", "track": ""}, {"id": "c56", "name": "Phone 10 mins", "rvu": 0.25, "cat": "Virtual visits", "track": ""}, {"id": "c57", "name": "Phone 3", "rvu": 0.5, "cat": "Virtual visits", "track": ""}, {"id": "c58", "name": "Phone 4", "rvu": 0.75, "cat": "Virtual visits", "track": ""}, {"id": "c40", "name": "Calcific tendonitis", "rvu": 4.48, "cat": "TenJet", "track": "TenJets"}, {"id": "c41", "name": "Shoulder single", "rvu": 8.54, "cat": "TenJet", "track": "TenJets"}, {"id": "c42", "name": "Shoulder multiple", "rvu": 11.01, "cat": "TenJet", "track": "TenJets"}, {"id": "c43", "name": "Elbow", "rvu": 5.44, "cat": "TenJet", "track": "TenJets"}, {"id": "c44", "name": "Adductor", "rvu": 4.74, "cat": "TenJet", "track": "TenJets"}, {"id": "c45", "name": "Adductor/hamstring", "rvu": 4.74, "cat": "TenJet", "track": "TenJets"}, {"id": "c46", "name": "Knee", "rvu": 4.74, "cat": "TenJet", "track": "TenJets"}, {"id": "c47", "name": "Adductor/hamstring multiple", "rvu": 6.06, "cat": "TenJet", "track": "TenJets"}, {"id": "c48", "name": "Achilles", "rvu": 2.92, "cat": "TenJet", "track": "TenJets"}, {"id": "c49", "name": "Foot/toe", "rvu": 4.59, "cat": "TenJet", "track": "TenJets"}, {"id": "c50", "name": "Plantar fascia", "rvu": 5.4, "cat": "TenJet", "track": "TenJets"}, {"id": "c11", "name": "Tendon/ligament", "rvu": 1.42, "cat": "Injections", "track": ""}, {"id": "c12", "name": "Tendon origin", "rvu": 1.42, "cat": "Injections", "track": ""}, {"id": "c13", "name": "SI", "rvu": 1.33, "cat": "Injections", "track": ""}, {"id": "c14", "name": "1-2 trigger points", "rvu": 0.66, "cat": "Injections", "track": ""}, {"id": "c15", "name": ">3 trigger points", "rvu": 0.75, "cat": "Injections", "track": ""}, {"id": "c16", "name": "Ganglion cyst", "rvu": 1.37, "cat": "Injections", "track": ""}, {"id": "c17", "name": "Carpal tunnel", "rvu": 1.61, "cat": "Injections", "track": ""}, {"id": "c18", "name": "Minor joint", "rvu": 0.66, "cat": "Injections", "track": ""}, {"id": "c19", "name": "Intermediate joint", "rvu": 0.68, "cat": "Injections", "track": ""}, {"id": "c20", "name": "Major joint", "rvu": 0.79, "cat": "Injections", "track": ""}, {"id": "c21", "name": "US needle", "rvu": 0.67, "cat": "Injections", "track": ""}, {"id": "c22", "name": "Small + US", "rvu": 0.89, "cat": "Injections", "track": ""}, {"id": "c23", "name": "Intermediate US", "rvu": 1.0, "cat": "Injections", "track": ""}, {"id": "c24", "name": "Large US", "rvu": 1.1, "cat": "Injections", "track": ""}, {"id": "c25", "name": "Ganglion cyst (US)", "rvu": 1.37, "cat": "Injections", "track": ""}, {"id": "c26", "name": "PRP", "rvu": 2.77, "cat": "Injections", "track": ""}, {"id": "c27", "name": "Angel PRP", "rvu": 2.77, "cat": "Injections", "track": "Angel PRP"}, {"id": "c28", "name": "BMAC", "rvu": 10.8, "cat": "Injections", "track": ""}, {"id": "c29", "name": "BMAC bilateral", "rvu": 16.2, "cat": "Injections", "track": ""}, {"id": "c30", "name": "Amnion 0.5", "rvu": 1.61, "cat": "Injections", "track": ""}, {"id": "c31", "name": "Amnion 1.0", "rvu": 1.61, "cat": "Injections", "track": ""}, {"id": "c32", "name": "Amnion 2", "rvu": 1.61, "cat": "Injections", "track": ""}, {"id": "c33", "name": "Lipogems", "rvu": 10.8, "cat": "Injections", "track": ""}, {"id": "c34", "name": "Lipogems bilateral", "rvu": 10.8, "cat": "Injections", "track": ""}, {"id": "c35", "name": "Prolotherapy", "rvu": 0.75, "cat": "Injections", "track": ""}, {"id": "c36", "name": "Peripheral nerve", "rvu": 1.42, "cat": "Injections", "track": ""}, {"id": "c37", "name": "Morton neuroma", "rvu": 1.42, "cat": "Injections", "track": ""}, {"id": "c38", "name": "Carpal tunnel release", "rvu": 4.97, "cat": "Injections", "track": ""}, {"id": "c39", "name": "Trigger finger release", "rvu": 3.11, "cat": "Injections", "track": ""}, {"id": "c51", "name": "Shockwave", "rvu": 0.0, "cat": "Other procedures", "track": "Shockwave"}, {"id": "c52", "name": "ACP Max", "rvu": 0.0, "cat": "Other procedures", "track": "ACP Max"}, {"id": "c59", "name": "OMM 1-2 regions", "rvu": 0.46, "cat": "OMM", "track": ""}, {"id": "c60", "name": "OMM 3-4 regions", "rvu": 0.71, "cat": "OMM", "track": ""}, {"id": "c61", "name": "OMM 5-6 regions", "rvu": 0.96, "cat": "OMM", "track": ""}, {"id": "c62", "name": "Complete US", "rvu": 0.63, "cat": "Ultrasound", "track": ""}, {"id": "c63", "name": "Limited US", "rvu": 0.49, "cat": "Ultrasound", "track": ""}], "goals": {"annual": 6774, "monthly": 565, "contract": 575, "weekly": 147, "daily": 42, "half": 21}, "weekday": [42, 42, 21, 0, 42, 0, 0], "monthOverride": {"2026-09": {"g": 540, "c": 575}, "2026-10": {"g": 540, "c": 575}, "2026-11": {"g": 540, "c": 575}, "2026-12": {"g": 540, "c": 575}}, "comp": {"rate": 55.11, "payout": 90, "stipends": [{"name": "Queens", "amt": 35790}, {"name": "Asst Pro", "amt": 27000}], "fte": 0.1}, "fyStart": 9, "sched": {"weekdays": 208, "vacation": 20, "holidays": 6}, "official": {"2026-09": 614, "2026-10": 624}, "prior": {"2025": {"rvu": 6478, "rate": 55.11}}, "schedules": [{"from": "2000-01-01", "a": ["full", "full", "am", "off", "full", "off", "off"], "b": null}, {"from": "2027-01-01", "a": ["full", "full", "am", "off", "full", "off", "off"], "b": null}, {"from": "2027-03-01", "a": ["full", "full", "full", "off", "am", "off", "off"], "b": ["am", "full", "full", "off", "am", "off", "off"]}]};
+const DEFAULT_DAYS={"2026": {"2026-09-01": {"am": {"manual": {"n": 1, "r": 614, "nm": "Other RVUs"}, "bf_tenjet": {"n": 2, "r": 0, "nm": "TenJet (from spreadsheet)", "cat": "TenJet", "trk": "TenJets"}}, "pm": {}}, "2026-10-01": {"am": {"manual": {"n": 1, "r": 624, "nm": "Other RVUs"}, "bf_tenjet": {"n": 8, "r": 0, "nm": "TenJet (from spreadsheet)", "cat": "TenJet", "trk": "TenJets"}, "bf_shockwave": {"n": 4, "r": 0, "nm": "Shockwave (from spreadsheet)", "cat": "Other procedures", "trk": "Shockwave"}, "bf_angel": {"n": 6, "r": 0, "nm": "Angel PRP (from spreadsheet)", "cat": "Injections", "trk": "Angel PRP"}, "bf_acp": {"n": 1, "r": 0, "nm": "ACP Max (from spreadsheet)", "cat": "Other procedures", "trk": "ACP Max"}}, "pm": {}}, "2026-11-01": {"am": {"bf_tenjet": {"n": 4, "r": 0, "nm": "TenJet (from spreadsheet)", "cat": "TenJet", "trk": "TenJets"}, "bf_shockwave": {"n": 4, "r": 0, "nm": "Shockwave (from spreadsheet)", "cat": "Other procedures", "trk": "Shockwave"}, "bf_angel": {"n": 3, "r": 0, "nm": "Angel PRP (from spreadsheet)", "cat": "Injections", "trk": "Angel PRP"}}, "pm": {}}, "2026-12-01": {"am": {"bf_angel": {"n": 1, "r": 0, "nm": "Angel PRP (from spreadsheet)", "cat": "Injections", "trk": "Angel PRP"}, "bf_acp": {"n": 1, "r": 0, "nm": "ACP Max (from spreadsheet)", "cat": "Other procedures", "trk": "ACP Max"}}, "pm": {}}}};
+let GH=null;try{GH=JSON.parse(localStorage.getItem('rvu-gh')||'null')}catch(e){}
+const b64e=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(s)};
+const b64d=c=>new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\n/g,'')),ch=>ch.charCodeAt(0)));
+async function gh(path,opt={}){const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(GH.owner)}/${encodeURIComponent(GH.repo)}/contents/${path}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+GH.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(r.status===404&&!opt.method)return null;
+  if(!r.ok){const e=new Error(r.status===401?'GitHub token not accepted':r.status===403?'GitHub refused access (check the token\'s repository permission)':'GitHub error '+r.status);e.status=r.status;throw e}
+  return r.json()}
+async function getJSON(path){const f=await gh(path);if(!f)return{data:null,sha:null};if(Array.isArray(f))return{data:f,sha:null};
+  if(!f.content&&f.size>0){const raw=await fetch(f.git_url,{cache:'no-store',headers:{Authorization:'Bearer '+GH.token}}).then(r=>r.json());return{data:JSON.parse(b64d(raw.content)),sha:f.sha}}
+  return{data:JSON.parse(b64d(f.content||'')),sha:f.sha}}
+async function putJSON(path,data,sha,msg){return gh(path,{method:'PUT',body:JSON.stringify({message:msg,content:b64e(JSON.stringify(data,null,1)),...(sha?{sha}:{})})})}
+let gchain=Promise.resolve();
+function saveDay(id){const yr=id.slice(0,4);gchain=gchain.then(async()=>{
+  const ids=Object.keys(dirty).filter(k=>k.startsWith(yr));if(!ids.length)return;const vs={};ids.forEach(k=>vs[k]=ver[k]);
+  for(let attempt=0;attempt<3;attempt++){
+    try{const cur=await getJSON(`days/${yr}.json`);const data=cur.data&&!Array.isArray(cur.data)?{...cur.data}:{};
+      for(const k of ids){const d=S.days[k];if(!d||(!Object.keys(d.am||{}).length&&!Object.keys(d.pm||{}).length)){delete data[k];delete S.days[k]}else data[k]={am:d.am||{},pm:d.pm||{}}}
+      await putJSON(`days/${yr}.json`,data,cur.sha,'RVUs '+ids.join(', '));
+      for(const k of ids)if(ver[k]===vs[k])delete dirty[k];setSync('Saved');render();return}
+    catch(e){if(e.status===409||e.status===422)continue;setSync('Not saved: '+e.message,true);return}}
+  setSync('Not saved: conflict, try again',true)})}
+
+function setSync(t,bad){const el=$('#sync');el.textContent=t;el.style.color=bad?'var(--red)':''}
+async function saveSet(next){S.set=next;try{const cur=await getJSON('settings.json');await putJSON('settings.json',next,cur.sha,'Update codes and goals');setSync('Settings saved')}catch(e){setSync('Settings not saved: '+(e?.message||'error'),true)}render()}
+
+/* ---------- views ---------- */
+function vLog(){
+  const id=S.date,d=S.days[id]||{am:{},pm:{}},tot=dayTot(id),goal=wdGoal(id),hgA=halfOn(id,'am')?+S.set.goals.half:0,hgP=halfOn(id,'pm')?+S.set.goals.half:0;
+  const am=halfTot(d.am),pm=halfTot(d.pm),cur=d[S.half]||{};
+  const pct=goal?Math.min(100,tot/goal*100):0;
+  const q=S.q.trim().toLowerCase();
+  const cats=[...new Set(S.set.codes.map(c=>c.cat||'Other'))];
+  let grid='';
+  for(const cat of cats){const cs=S.set.codes.filter(c=>(c.cat||'Other')===cat&&(!q||c.name.toLowerCase().includes(q)||cat.toLowerCase().includes(q)));if(!cs.length)continue;
+    grid+=`<div class="cat">${esc(cat)}</div><div class="grid">`+cs.map(c=>{return `<button class="code" data-add="${esc(c.id)}"><span>${esc(c.name)}</span><span class="r">${f2(+c.rvu)}</span></button>`}).join('')+`</div>`}
+  if(!grid)grid=`<p class="mut">No codes match “${esc(S.q)}”.</p>`;
+  const ents=['am','pm'].flatMap(h=>Object.entries(d[h]||{}).map(([k,e])=>({h,k,e})));
+  return `
+  <div class="row" style="padding-top:16px"><button class="btn" data-day="-1" aria-label="Previous day">◀</button><input type="date" id="date" value="${id}"><button class="btn" data-day="1" aria-label="Next day">▶</button>${id!==today?'<button class="btn" data-day="0">Today</button>':''}<span class="mut">${pd(id).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span></div>
+  <section class="read">
+    <div><div class="big num">${f2(tot)}<small>RVUs</small></div>
+      <div class="meter${tot<goal?' short':''}"><i style="width:${pct}%"></i></div>
+      <div class="mut">${goal?`Daily goal ${f2(goal)} · ${tot>=goal?'met, ':''}difference ${sg(tot-goal)}`:'No clinic scheduled this day'}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="undo" ${U.length?'':'disabled'}>↶ Undo${U.length?' '+esc(U.at(-1).label):''}</button><span id="pop" class="pop"></span></div></div>
+    <div class="halves">
+      <button class="half" data-half="am" aria-pressed="${S.half==='am'}"><span class="mut">AM · ${hgA?'goal '+f2(hgA):'not in clinic'}</span><b>${f2(am)}</b>${hgA||am?sg(am-hgA):''}</button>
+      <button class="half" data-half="pm" aria-pressed="${S.half==='pm'}"><span class="mut">PM · ${hgP?'goal '+f2(hgP):'not in clinic'}</span><b>${f2(pm)}</b>${hgP||pm?sg(pm-hgP):''}</button>
+    </div>
+  </section>
+  <div class="row" style="margin-top:16px"><strong>Adding to ${S.half.toUpperCase()}</strong><input id="q" type="search" placeholder="Find a code" value="${esc(S.q)}" style="flex:1;min-width:160px"></div>
+  ${grid}
+  <div class="row" style="margin-top:20px"><input id="man" type="number" step="0.01" placeholder="Other RVUs (e.g. backfill)" style="width:230px"><button class="btn" data-act="man">Add to ${S.half.toUpperCase()}</button></div>
+  <h2>Entered for this day</h2>
+  ${ents.length?ents.map(({h,k,e})=>`<div class="ent"><span>${h.toUpperCase()} · ${esc(e.nm)}${+e.n>1?` × ${e.n}`:''}</span><span class="row"><span class="num">${f2(e.n*e.r)}</span><button class="x" data-rm="${h}|${esc(k)}" aria-label="Remove one">−</button></span></div>`).join(''):'<p class="mut">Nothing yet. Tap a code above to add it to the selected half-day.</p>'}`;
+}
+function vWeek(){
+  const ids=Array.from({length:7},(_,i)=>addD(S.week,i));
+  const rows=ids.filter((id,i)=>i<5||dayTot(id)||wdGoal(id)).map(id=>{const d=S.days[id]||{},t=dayTot(id),g=wdGoal(id);
+    return `<tr><td>${WD[(pd(id).getDay()+6)%7]} ${pd(id).getMonth()+1}/${pd(id).getDate()}</td><td>${f2(halfTot(d.am))}</td><td>${f2(halfTot(d.pm))}</td><td class="num">${f2(t)}</td><td>${f2(g)}</td><td>${g||t?sg(t-g):''}</td></tr>`}).join('');
+  const tot=ids.reduce((a,i)=>a+dayTot(i),0),goal=ids.reduce((a,i)=>a+wdGoal(i),0);
+  return `<div class="row" style="padding-top:16px"><button class="btn" data-wk="-7" aria-label="Previous week">◀</button><strong>Week of ${pd(S.week).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</strong><button class="btn" data-wk="7" aria-label="Next week">▶</button>${S.week!==monOf(today)?'<button class="btn" data-wk="0">This week</button>':''}</div>
+  <section class="read"><div><div class="big num">${f2(tot)}<small>of ${f2(goal)}</small></div><div class="meter${tot<goal?' short':''}"><i style="width:${goal?Math.min(100,tot/goal*100):0}%"></i></div><div class="mut">Weekly goal difference ${sg(tot-goal)}</div></div>
+  <div class="panel">${Object.entries(groups(ids)).map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${v}</b></div>`).join('')||'<span class="mut">No procedure groups set.</span>'}</div></section>
+  <div class="scroll"><table><thead><tr><th>Day</th><th>AM</th><th>PM</th><th>Total</th><th>Goal</th><th>Difference</th></tr></thead><tbody>${rows}</tbody>
+  <tfoot><tr><td>Week</td><td></td><td></td><td>${f2(tot)}</td><td>${f2(goal)}</td><td>${sg(tot-goal)}</td></tr></tfoot></table></div>
+  ${codeTable(ids,'Codes this week')}`;
+}
+function weeksOf(ym){const out=[];for(const id of monthIds(ym)){const m=monOf(id);let w=out.find(x=>x.m===m);if(!w)out.push(w={m,ids:[]});w.ids.push(id)}return out}
+function vMonth(){
+  const ym=S.month,ids=monthIds(ym),tot=monthTot(ym),off=offOf(ym),pt=off??tot,{g,c}=mGoal(ym);
+  const wk=weeksOf(ym).map((w,i)=>{const t=w.ids.reduce((a,x)=>a+dayTot(x),0),gl=w.ids.reduce((a,x)=>a+wdGoal(x),0);return `<tr><td>Week ${i+1} <span class="mut">${pd(w.ids[0]).getDate()}–${pd(w.ids.at(-1)).getDate()}</span></td><td class="num">${f2(t)}</td><td>${f2(gl)}</td><td>${sg(t-gl)}</td><td><div class="bar"><i style="width:${gl?Math.min(100,t/gl*100):0}%"></i></div></td></tr>`}).join('');
+  const [y,m]=ym.split('-').map(Number);
+  const worked=ids.filter(x=>dayTot(x)>0).length;
+  return `<div class="row" style="padding-top:16px"><button class="btn" data-mo="-1" aria-label="Previous month">◀</button><strong>${MN[m-1]} ${y}</strong><button class="btn" data-mo="1" aria-label="Next month">▶</button>${ym!==today.slice(0,7)?'<button class="btn" data-mo="0">This month</button>':''}</div>
+  <section class="read"><div><div class="big num">${f2(tot)}<small>RVUs</small></div><div class="meter${tot<g?' short':''}"><i style="width:${g?Math.min(100,tot/g*100):0}%"></i></div>
+  <div class="mut">${worked} clinic day${worked===1?'':'s'} logged · ${worked?f2(tot/worked):0} per day</div></div>
+  <div class="panel"><div class="kv"><span>Atrium official</span><b>${off!=null?f2(off):'—'}</b></div>${off!=null?`<div class="kv"><span>Official − tracked</span><b>${sg(off-tot)}</b></div>`:'<div class="mut">Enter Atrium’s number in the Fiscal year tab.</div>'}<div class="kv"><span>Goal for 75%</span><b>${f2(g)}</b></div><div class="kv"><span>Difference</span><b>${sg(pt-g)}</b></div><div class="kv"><span>Contract goal</span><b>${f2(c)}</b></div><div class="kv"><span>Difference</span><b>${sg(pt-c)}</b></div>
+  ${Object.entries(groups(ids)).map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div></section>
+  <h2>Weeks</h2><div class="scroll"><table><thead><tr><th>Week</th><th>Actual</th><th>Goal</th><th>Difference</th><th></th></tr></thead><tbody>${wk}</tbody><tfoot><tr><td>Total</td><td>${f2(tot)}</td><td>${f2(g)}</td><td>${sg(tot-g)}</td><td></td></tr></tfoot></table></div>
+  ${codeTable(ids,'How many of each code this month')}`;
+}
+function codeTable(ids,title){const c=Object.entries(counts(ids)).sort((a,b)=>b[1].rvu-a[1].rvu);
+  if(!c.length)return `<h2>${title}</h2><p class="mut">No codes entered yet.</p>`;
+  const n=c.reduce((a,x)=>a+x[1].n,0),r=c.reduce((a,x)=>a+x[1].rvu,0);
+  return `<h2>${title}</h2><div class="scroll"><table><thead><tr><th>Code</th><th>Count</th><th>RVUs</th></tr></thead><tbody>${c.map(([k,v])=>`<tr><td>${esc(codeById(k)?.name||v.nm)}</td><td>${v.n}</td><td>${f2(v.rvu)}</td></tr>`).join('')}</tbody><tfoot><tr><td>All codes</td><td>${n}</td><td>${f2(r)}</td></tr></tfoot></table></div>`}
+function fyHalves(y){let halves=0,left=0,days=0;const st=y+'-'+pad(S.set.fyStart)+'-01';let id=st;const end=addD(fyMonths(y)[11]+'-'+pad(daysIn(fyMonths(y)[11])),1);
+  while(id<end){const h=HD[dayKind(id)];halves+=h;if(h)days++;if(id>=today)left+=h;id=addD(id,1)}return{halves,left,days}}
+function periods(y){const fs=y+'-'+pad(S.set.fyStart)+'-01',lm=fyMonths(y)[11],fe=lm+'-'+pad(daysIn(lm));const l=scheds(),out=[];
+  l.forEach((x,i)=>{const from=x.from>fs?x.from:fs,nx=l[i+1]?addD(l[i+1].from,-1):fe,to=nx<fe?nx:fe;if(from>to)return;
+    let id=from,h=0,left=0,days=0;while(id<=to){const k=HD[dayKind(id)];h+=k;if(id>=today)left+=k;days++;id=addD(id,1)}
+    out.push({x,from,to,perWk:h/(days/7),left})});return out}
+function visitRVU(){let n=0,r=0;for(const d of Object.values(S.days))for(const h of[d.am,d.pm])for(const[k,e]of Object.entries(h||{})){const c=codeById(k);if(c&&/E\/M|Virtual/.test(c.cat)){n+=+e.n||0;r+=(+e.n||0)*(+e.r||0)}}return n?r/n:0}
+function planPanel(y,tgt,ytd,need,leftH){const pl=S.set.plan||{},auto=visitRVU(),rpv=+pl.rpv||auto||2,slots=+pl.slots||0,cap=slots*rpv;
+  const ps=periods(y),lab=k=>({full:'All day',am:'AM',pm:'PM',off:'—'}[k]);
+  const pat=x=>WD.slice(0,5).map((n,j)=>`${n} ${lab(x.a[j])}${x.b&&x.b[j]!==x.a[j]?'/'+lab(x.b[j]):''}`).join(', ');
+  const fmtD=id=>pd(id).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+  let res='';if(slots){const proj=ytd+cap*leftH,gap=tgt-proj;
+    res=gap>0?`<p><b>Short by about ${f0(gap)} RVUs</b> if every remaining half-day averages ${f2(cap)} RVUs. To close it, add about <b>${Math.ceil(gap/leftH/rpv*10)/10} patient slots per half-day</b>, or about <b>${Math.ceil(gap/cap)} more clinic half-days</b> before August.</p>`
+      :`<p><b>On track:</b> ${slots} slots × ${f2(rpv)} RVUs covers the goal with about ${f0(-gap)} RVUs to spare.</p>`}
+  return `<h2>AM and PM targets by schedule</h2>
+  <p class="mut">To finish the year at ${f0(tgt)} RVUs, every clinic half-day from today needs about <b>${f2(need)} RVUs</b>. Here is what that means for each schedule.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Schedule</th><th>Clinic half-days a week</th><th>Half-days left</th><th>Per AM or PM</th><th>Per week</th></tr></thead><tbody>
+  ${ps.map(q=>`<tr><td>${fmtD(q.from)} – ${fmtD(q.to)}<div class="mut" style="white-space:normal">${esc(pat(q.x))}</div></td><td>${f2(q.perWk)}</td><td>${f0(q.left)}</td><td class="num">${f2(need)}</td><td>${f2(need*q.perWk)}</td></tr>`).join('')}</tbody></table></div>
+  <h2>Do you need more slots or clinic time?</h2>
+  <div class="cols"><div class="panel">
+   <label class="kv"><span>Patient slots per half-day</span><input type="number" step="1" data-pl="slots" value="${pl.slots??''}" placeholder="e.g. 10" style="width:120px;text-align:right"></label>
+   <label class="kv"><span>Average RVUs per visit</span><input type="number" step="0.01" data-pl="rpv" value="${pl.rpv??''}" placeholder="${f2(auto||2)}" style="width:120px;text-align:right"></label>
+   <div class="mut">${auto?`Blank uses ${f2(auto)}, your average from logged visits.`:'Blank uses 2.00 until you have logged visits.'}</div>
+   ${slots?`<div class="kv"><span>RVUs per half-day at full slots</span><b>${f2(cap)}</b></div><div class="kv"><span>Needed per half-day</span><b>${f2(need)}</b></div>`:''}</div>
+   <div class="panel">${res||'<p class="mut">Enter your slots per half-day to see whether your schedule covers the goal.</p>'}</div></div>`}
+function holdPanel(y,ytd,frac,paceRVU,stip){
+  const st=S.set,cp=st.comp,pk=String(y-1),pr=st.prior?.[pk]||{};
+  const trackedPrior=fyMonths(y-1).reduce((a,ym)=>a+paidTot(ym),0);
+  const pRVU=pr.rvu??trackedPrior,pRate=pr.rate??cp.rate;
+  const curSal=pRVU*pRate*cp.payout/100+stip,tgt=cp.rate?pRVU*pRate/cp.rate:0;
+  const sc=st.sched,fy=fyHalves(y);
+  const avgHD=fy.days?fy.halves/fy.days:2,offHalves=((+sc.vacation||0)+(+sc.holidays||0))*avgHD;
+  const halves=Math.max(1,fy.halves-offHalves),perHalf=tgt/halves,mo=tgt/12;
+  const leftHalves=Math.max(1,fy.left-offHalves*(fy.halves?fy.left/fy.halves:0)),perHalfLeft=Math.max(0,tgt-ytd)/leftHalves;
+  S.hold={tgt,perHalf};
+  const nextSal=r=>r*cp.rate*cp.payout/100+stip;
+  return `<h2>Hold your salary next year</h2>
+  <p class="mut">Next year’s salary = rank pay + Queens + ${cp.payout}% of the RVU pay you earn Sept ${y}–Aug ${y+1}. To keep it from dropping, this year’s RVUs need to match last year’s. Rank pay, stipends, medical school FTE (${f2((+cp.fte||0)*100)}%) and your clinic schedule are under Codes &amp; goals. Fewer clinic half-days means more RVUs per half-day.</p>
+  <div class="cols"><div class="panel">
+   <label class="kv"><span>RVUs Sept ${y-1}–Aug ${y}</span><input type="number" step="0.01" data-pr="${pk}|rvu" value="${pr.rvu??''}" placeholder="${f2(trackedPrior)}" style="width:120px;text-align:right"></label>
+   <label class="kv"><span>$ per RVU that year</span><input type="number" step="0.01" data-pr="${pk}|rate" value="${pr.rate??''}" placeholder="${cp.rate}" style="width:120px;text-align:right"></label>
+   <div class="kv"><span>Your salary for ${y}–${y+1}</span><b>${usd(curSal)}</b></div>
+   <div class="mut">${f2(pRVU)} RVU × $${pRate} × ${cp.payout}% + ${usd(stip)} rank pay and stipends</div></div>
+  <div class="panel">
+   <div class="kv"><span>RVUs needed this year</span><b>${f0(tgt)}</b></div>
+   <div class="kv"><span>Per month (average)</span><b>${f2(mo)}</b></div>
+   <div class="kv"><span>Clinic half-days this year</span><b>${f0(halves)}</b></div>
+   <div class="mut">${f0(fy.halves)} scheduled, minus ${(+sc.vacation||0)+(+sc.holidays||0)} vacation and holiday days</div>
+   <div class="kv"><span>Per clinic half-day</span><b>${f2(perHalf)}</b></div>
+   <div class="kv"><span>Per half-day from here on</span><b>${f2(perHalfLeft)}</b></div>
+   <div class="kv"><span>So far vs where you should be</span><b>${f0(ytd)} / ${f0(tgt*frac)}</b></div>
+   <div class="kv"><span>Next year’s salary at current pace</span><b>${paceRVU?usd(nextSal(paceRVU)):'—'}</b></div>
+   ${paceRVU?`<div class="mut" style="text-align:right">${nextSal(paceRVU)>=curSal?'On track to hold your salary':'About '+usd(curSal-nextSal(paceRVU))+' short at this pace'}</div>`:''}
+   <button class="btn pri" data-act="hold" style="margin-top:10px">Use this per-half-day goal</button></div></div>
+  ${planPanel(y,tgt,ytd,perHalfLeft,leftHalves)}`}
+function vYear(){
+  const st=S.set,y=S.fy,ms=fyMonths(y),cp=st.comp;const tn=trackNames();
+  let T={a:0,t:0,g:0,c:0,o:0};const gr={};tn.forEach(t=>gr[t]=0);
+  const rows=ms.map(ym=>{const tr=monthTot(ym),off=offOf(ym),a=off??tr,{g,c}=mGoal(ym);T.a+=a;T.t+=tr;if(off!=null)T.o+=off-tr;T.g+=g;T.c+=c;const G=groups(daysOfMonth(ym));tn.forEach(t=>gr[t]+=G[t]||0);const[yy,mm]=ym.split('-').map(Number);
+    return `<tr><td>${MN[mm-1]} ${String(yy).slice(2)}</td><td class="num">${f2(tr)}</td><td><input type="number" step="0.01" data-off="${ym}" value="${off??''}" placeholder="—" aria-label="Atrium official RVUs ${MN[mm-1]}"></td><td>${off!=null?sg(off-tr):''}</td><td><input type="number" step="1" data-ov="${ym}|g" value="${g}" aria-label="Goal for 75% ${MN[mm-1]}"></td><td>${sg(a-g)}</td><td><input type="number" step="1" data-ov="${ym}|c" value="${c}" aria-label="Contract goal ${MN[mm-1]}"></td><td>${sg(a-c)}</td><td>${usd(a*cp.rate)}</td>${tn.map(t=>`<td>${G[t]||''}</td>`).join('')}</tr>`}).join('');
+  const gross=T.a*cp.rate,pay=gross*cp.payout/100,stip=(cp.stipends||[]).reduce((a,s)=>a+(+s.amt||0),0);
+  const start=pd(ms[0]+'-01'),end=new Date(start.getFullYear()+1,start.getMonth(),1),now=new Date();
+  const frac=Math.max(0,Math.min(1,(now-start)/(end-start)));
+  const paceRVU=frac>0.02?T.a/frac:0;
+  const cm=today.slice(0,7);const goalRVU=ms.reduce((a,ym)=>a+(ym<cm?paidTot(ym):ym===cm?Math.max(paidTot(ym),mGoal(ym).g):mGoal(ym).g),0);
+  const comp=r=>r*cp.rate*cp.payout/100+stip;
+  const sc=st.sched,clin=sc.weekdays-sc.vacation-sc.holidays;
+  const allIds=ms.flatMap(daysOfMonth);const cc=counts(allIds);
+  const matrix=Object.keys(cc).sort((a,b)=>cc[b].n-cc[a].n).map(k=>`<tr><td>${esc(codeById(k)?.name||cc[k].nm)}</td>${ms.map(ym=>{const n=counts(daysOfMonth(ym))[k]?.n;return `<td>${n||''}</td>`}).join('')}<td><b>${cc[k].n}</b></td></tr>`).join('');
+  return `<div class="row" style="padding-top:16px"><button class="btn" data-fy="-1" aria-label="Previous fiscal year">◀</button><strong>Fiscal year ${y}–${y+1}</strong><span class="mut">${MN[st.fyStart-1]}–${MN[(st.fyStart+10)%12]}</span><button class="btn" data-fy="1" aria-label="Next fiscal year">▶</button></div>
+  <section class="read"><div><div class="big num">${f0(T.a)}<small>of ${f0(st.goals.annual)} annual goal</small></div><div class="meter${T.a<T.g*frac?' short':''}"><i style="width:${Math.min(100,T.a/st.goals.annual*100)}%"></i></div><div class="mut">${Math.round(frac*100)}% of the fiscal year gone · ${f0(T.a/st.goals.annual*100)}% of goal reached<br>Counts Atrium’s official RVUs where entered, your tracked RVUs otherwise. Tracked total ${f2(T.t)}.</div></div>
+  <div class="panel"><div class="kv"><span>RVU pay so far (${f2(T.a)} × $${cp.rate} × ${cp.payout}%)</span><b>${usd(pay)}</b></div>
+  ${(cp.stipends||[]).map(s=>`<div class="kv"><span>${esc(s.name)}</span><b>${usd(+s.amt)}</b></div>`).join('')}
+  <div class="kv"><span>Total so far</span><b>${usd(pay+stip)}</b></div>
+  <div class="kv"><span>Projected at current pace${paceRVU?` (${f0(paceRVU)} RVU)`:''}</span><b>${paceRVU?usd(comp(paceRVU)):'—'}</b></div>
+  <div class="kv"><span>Projected if you hit goal the rest of the year (${f0(goalRVU)} RVU)</span><b>${usd(comp(goalRVU))}</b></div></div></section>
+  ${holdPanel(y,T.a,frac,paceRVU,stip)}
+  <h2>Monthly actual vs goal</h2><p class="mut">Enter Atrium’s official RVUs each month when you get them. Goal differences and pay use the official number when it’s there, your tracked number otherwise. Goal cells are editable too.</p>
+  <div class="scroll"><table><thead><tr><th>Month</th><th>Tracked</th><th>Atrium official</th><th>Official − tracked</th><th>Goal for 75%</th><th>Difference</th><th>Contract goal</th><th>Difference</th><th>RVU × $</th>${tn.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>
+  <tfoot><tr><td>Total</td><td>${f2(T.t)}</td><td>${f2(T.a)}</td><td>${T.o?sg(T.o):''}</td><td>${f0(T.g)}</td><td>${sg(T.a-T.g)}</td><td>${f0(T.c)}</td><td>${sg(T.a-T.c)}</td><td>${usd(gross)}</td>${tn.map(t=>`<td>${gr[t]}</td>`).join('')}</tr></tfoot></table></div>
+  <div class="cols" style="margin-top:20px"><div class="panel"><div class="kv"><span>Weekdays in year</span><b>${sc.weekdays}</b></div><div class="kv"><span>Vacation days</span><b>−${sc.vacation}</b></div><div class="kv"><span>Holidays</span><b>−${sc.holidays}</b></div><div class="kv"><span>Clinic days</span><b>${clin}</b></div><div class="kv"><span>RVUs needed per clinic day</span><b>${clin>0?f2(st.goals.annual/clin):'—'}</b></div></div></div>
+  <h2>Code counts by month</h2>${matrix?`<div class="scroll"><table><thead><tr><th>Code</th>${ms.map(ym=>`<th>${MN[+ym.slice(5)-1]}</th>`).join('')}<th>Year</th></tr></thead><tbody>${matrix}</tbody></table></div>`:'<p class="mut">No codes entered in this fiscal year yet.</p>'}`;
+}
+function schedEditor(d){if(!d.schedules?.length)d.schedules=legacySched().map(x=>({...x,a:[...x.a]}));
+  const opt=v=>['full','am','pm','off'].map(o=>`<option value="${o}"${o===v?' selected':''}>${{full:'All day',am:'AM',pm:'PM',off:'Off'}[o]}</option>`).join('');
+  const row=(i,w,lab)=>`<tr><td>${lab}</td>${WD.slice(0,5).map((n,j)=>`<td><select data-p="schedules.${i}.${w}.${j}" aria-label="${n}">${opt(d.schedules[i][w][j])}</select></td>`).join('')}</tr>`;
+  return d.schedules.map((x,i)=>`<div class="panel" style="margin:10px 0"><div class="row"><label>Starts <input type="date" data-p="schedules.${i}.from" value="${esc(x.from)}"></label>
+   <button class="btn" data-sab="${i}">${x.b?'Same every week':'Alternate odd/even weeks'}</button>${d.schedules.length>1?`<button class="x" data-rmsch="${i}" aria-label="Delete schedule">×</button>`:''}</div>
+   <div class="scroll"><table class="edit"><thead><tr><th></th>${WD.slice(0,5).map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${row(i,'a',x.b?'Odd weeks':'Every week')}${x.b?row(i,'b','Even weeks'):''}</tbody></table></div></div>`).join('')}
+function vSet(){
+  const d=S.draft||(S.draft=JSON.parse(JSON.stringify(S.set)));const g=d.goals,cp=d.comp,sc=d.sched;
+  const num=(path,v,lab)=>`<label class="kv"><span>${lab}</span><input type="number" step="any" data-p="${path}" value="${esc(v)}" style="width:120px;text-align:right"></label>`;
+  return `<p class="mut" style="padding-top:16px">Edit anything here, then press Save. Changing a code’s RVU affects new entries only; past entries keep the value they were logged with.</p>
+  <div class="row"><button class="btn pri" data-act="save">Save changes</button><button class="btn" data-act="discard">Discard</button>${dl?'<button class="btn" data-act="csv">Download all entries (CSV)</button>':''}<button class="btn" data-act="copy">Copy entries as CSV</button><button class="btn" data-act="disc">Disconnect this computer</button></div>
+  <div class="cols" style="margin-top:16px">
+   <div class="panel"><h2 style="margin-top:0">Goals</h2>${num('goals.annual',g.annual,'Annual RVU goal')}${num('goals.monthly',g.monthly,'Monthly goal (75%)')}${num('goals.contract',g.contract,'Monthly contract goal')}${num('goals.weekly',g.weekly,'Weekly goal')}${num('goals.daily',g.daily,'Daily goal')}${num('goals.half',g.half,'Half-day goal')}</div>
+   <div class="panel"><h2 style="margin-top:0">Medical school</h2>${num('comp.fte',d.comp.fte??0.1,'Medical school FTE (e.g. 0.15)')}<p class="mut">For reference; your clinic schedule below sets the RVU goals.</p></div>
+   <div class="panel"><h2 style="margin-top:0">Pay</h2>${num('comp.rate',cp.rate,'$ per RVU')}${num('comp.payout',cp.payout,'Payout %')}
+     ${cp.stipends.map((s,i)=>`<div class="row" style="margin:4px 0"><input data-p="comp.stipends.${i}.name" value="${esc(s.name)}" style="flex:1"><input type="number" data-p="comp.stipends.${i}.amt" value="${esc(s.amt)}" style="width:110px"><button class="x" data-rmst="${i}" aria-label="Remove">×</button></div>`).join('')}
+     <button class="btn" data-act="addst">Add stipend</button>
+     ${num('fyStart',d.fyStart,'Fiscal year starts (month 1–12)')}</div>
+   <div class="panel"><h2 style="margin-top:0">Work days</h2>${num('sched.weekdays',sc.weekdays,'Weekdays in year')}${num('sched.vacation',sc.vacation,'Vacation days')}${num('sched.holidays',sc.holidays,'Holidays')}</div>
+  </div>
+  <h2>Clinic schedule</h2><p class="mut">Each schedule starts on its date and runs until the next one. The daily goal is ${f2(+g.half)} RVUs per clinic half-day. Odd and even weeks count within each month: the 1st, 3rd and 5th Monday (Tuesday, …) of the month use the odd-week row, the 2nd and 4th use the even-week row.</p>
+  ${schedEditor(d)}
+  <div class="row" style="margin-top:8px"><button class="btn" data-act="addsch">Add schedule change</button><button class="btn pri" data-act="save">Save changes</button></div>
+  <h2>Codes</h2><p class="mut">“Procedure group” rolls codes up into the procedure counts (for example every TenJet code counts toward TenJets).</p>
+  <div class="scroll"><table class="edit"><thead><tr><th>Name</th><th>RVU</th><th>Category</th><th>Procedure group</th><th></th></tr></thead><tbody>
+  ${d.codes.map((c,i)=>`<tr><td><input data-p="codes.${i}.name" value="${esc(c.name)}" style="min-width:180px"></td><td><input type="number" step="0.01" data-p="codes.${i}.rvu" value="${esc(c.rvu)}" style="width:90px"></td><td><input data-p="codes.${i}.cat" value="${esc(c.cat)}" list="cats" style="min-width:140px"></td><td><input data-p="codes.${i}.track" value="${esc(c.track||'')}" list="trk" style="min-width:120px"></td><td><button class="x" data-rmc="${i}" aria-label="Delete code">×</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <datalist id="cats">${[...new Set(d.codes.map(c=>c.cat))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <datalist id="trk">${[...new Set(d.codes.map(c=>c.track).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="addc">Add code</button><button class="btn pri" data-act="save">Save changes</button></div>
+  <p class="mut" style="margin-top:24px">Only codes, dates and counts are stored. Don’t enter patient names or other identifiers.</p>`;
+}
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===S.view));
+  if(S.connect||!GH){$('#view').innerHTML=`<div style="max-width:520px;padding:24px 0"><h2>Connect this computer</h2><p class="mut">Your RVUs are saved in your private GitHub repository. Enter its details once on each computer or phone. The token stays in this browser only.</p>
+  <label class="kv"><span>GitHub username</span><input id="gO" value="${esc(GH?.owner||'')}" autocomplete="off"></label>
+  <label class="kv"><span>Data repository</span><input id="gR" value="${esc(GH?.repo||'rvu-data')}" autocomplete="off"></label>
+  <label class="kv"><span>Access token</span><input id="gT" type="password" autocomplete="off"></label>
+  <div class="row" style="margin-top:12px"><button class="btn pri" data-act="connect">Connect</button></div><p class="mut" id="gMsg"></p></div>`;return}
+  if(!S.set){$('#view').innerHTML=`<p class="mut" style="padding:30px 0">${S.ready?'No code list saved yet. Add codes under Codes & goals.':'Loading your codes and RVUs…'}</p>`;return}
+  if(S.fy==null)S.fy=fyStartYear(today.slice(0,7));
+  const f=document.activeElement?.id;const pos=f==='q'?$('#q').selectionStart:null;
+  $('#view').innerHTML={log:vLog,week:vWeek,month:vMonth,year:vYear,set:vSet}[S.view]();
+  if(f==='q'){const q=$('#q');q.focus();q.setSelectionRange(pos,pos)}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+  if(D.v){S.view=D.v;if(D.v!=='set')S.draft=null;render();return}
+  if(D.day!=null){S.date=D.day==='0'?today:addD(S.date,+D.day);render()}
+  if(D.half){S.half=D.half;render()}
+  if(D.wk!=null){S.week=D.wk==='0'?monOf(today):addD(S.week,+D.wk);render()}
+  if(D.mo!=null){if(D.mo==='0')S.month=today.slice(0,7);else{const[y,m]=S.month.split('-').map(Number);const d=new Date(y,m-1+(+D.mo),1);S.month=`${d.getFullYear()}-${pad(d.getMonth()+1)}`}render()}
+  if(D.fy){S.fy+=+D.fy;render()}
+  if(D.add){const c=codeById(D.add);if(!c)return;pushU(S.date,S.half,c.id,c.name);const d=edit(S.date);const h=d[S.half];
+    h[c.id]=h[c.id]?{...h[c.id],n:h[c.id].n+1}:{n:1,r:+c.rvu,nm:c.name,cat:c.cat};touch(S.date);render();flash(c.id,`+${f2(+c.rvu)} ${c.name} (${S.half.toUpperCase()})`)}
+  if(D.rm){const[h,k]=D.rm.split('|');if(!S.days[S.date]?.[h]?.[k])return;pushU(S.date,h,k,'remove '+S.days[S.date][h][k].nm);const d=edit(S.date);const e=d[h][k];
+    if(k==='manual'||e.n<=1){const o={...d[h]};delete o[k];d[h]=o}else d[h]={...d[h],[k]:{...e,n:e.n-1}};touch(S.date);render()}
+  if(D.act==='man'){const v=parseFloat($('#man').value);if(!v)return;pushU(S.date,S.half,'manual','Other RVUs');const d=edit(S.date);const m=d[S.half].manual;$('#man').value='';
+    d[S.half]={...d[S.half],manual:{n:1,r:+((m?.r||0)+v).toFixed(2),nm:'Other RVUs'}};touch(S.date);render()}
+  if(D.act==='undo'){const u=U.pop();if(!u)return;const d=edit(u.id);if(u.prev)d[u.half]={...d[u.half],[u.key]:u.prev};else{const o={...d[u.half]};delete o[u.key];d[u.half]=o}touch(u.id);S.date=u.id;render();flash(null,'Undid '+u.label)}
+  if(D.act==='hold'&&S.hold){const H=S.hold,n=JSON.parse(JSON.stringify(S.set)),od=+n.goals.daily||1,r1=v=>Math.round(v*10)/10;
+    n.goals={...n.goals,annual:Math.round(H.tgt),half:r1(H.perHalf),daily:r1(2*H.perHalf)};saveSet(n)}
+  if(D.act==='save'){const d=S.draft;(d.schedules||[]).forEach(x=>{x.a=[...x.a.slice(0,5),'off','off'];if(x.b)x.b=[...x.b.slice(0,5),'off','off']});d.codes=d.codes.filter(c=>c.name.trim());S.draft=null;saveSet(d)}
+  if(D.act==='connect'){const o=$('#gO').value.trim(),r=$('#gR').value.trim(),t=$('#gT').value.trim();if(!o||!r||!t){$('#gMsg').textContent='Fill in all three.';return}
+    GH={owner:o,repo:r,token:t};$('#gMsg').textContent='Checking…';gh('').then(()=>{try{localStorage.setItem('rvu-gh',JSON.stringify(GH))}catch(e){}S.connect=false;S.ready=false;render();load()},e=>{$('#gMsg').textContent='Could not connect: '+e.message+'. Check the username, repository name and token.'})}
+  if(D.act==='disc'){try{localStorage.removeItem('rvu-gh')}catch(e){}GH=null;S.set=null;S.days={};S.view='log';showConnect()}
+  if(D.act==='discard'){S.draft=null;render()}
+  if(D.act==='addc'){S.draft.codes.push({id:'c'+Date.now().toString(36),name:'',rvu:0,cat:S.draft.codes.at(-1)?.cat||'Other',track:''});render()}
+  if(D.rmc!=null){S.draft.codes.splice(+D.rmc,1);render()}
+  if(D.act==='addsch'){const l=S.draft.schedules;const last=l.at(-1);l.push({from:today,a:[...last.a],b:last.b?[...last.b]:null});render()}
+  if(D.sab!=null){const x=S.draft.schedules[+D.sab];x.b=x.b?null:[...x.a];render()}
+  if(D.rmsch!=null){S.draft.schedules.splice(+D.rmsch,1);render()}
+  if(D.act==='addst'){S.draft.comp.stipends.push({name:'Stipend',amt:0});render()}
+  if(D.rmst!=null){S.draft.comp.stipends.splice(+D.rmst,1);render()}
+  if(D.act==='csv')dl.save({filename:'rvu-entries.csv',data:csv()}).catch(()=>setSync('Download declined',true));
+  if(D.act==='copy')navigator.clipboard.writeText(csv()).then(()=>setSync('CSV copied'),()=>setSync('Copy blocked',true));
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='q'){S.q=t.value;render()}
+  if(t.dataset.p&&S.draft){const ks=t.dataset.p.split('.');let o=S.draft;for(const k of ks.slice(0,-1))o=o[k];const k=ks.at(-1);o[k]=t.type==='number'?(t.value===''?0:+t.value):t.value}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='date'&&t.value){S.date=t.value;render()}
+  if(t.dataset.off){const ym=t.dataset.off;const n=JSON.parse(JSON.stringify(S.set));n.official??={};if(t.value==='')delete n.official[ym];else n.official[ym]=+t.value;saveSet(n)}
+  if(t.dataset.pr){const[pk,k]=t.dataset.pr.split('|');const n=JSON.parse(JSON.stringify(S.set));n.prior??={};n.prior[pk]={...n.prior[pk]};if(t.value==='')delete n.prior[pk][k];else n.prior[pk][k]=+t.value;saveSet(n)}
+  if(t.dataset.pl){const n=JSON.parse(JSON.stringify(S.set));n.plan??={};if(t.value==='')delete n.plan[t.dataset.pl];else n.plan[t.dataset.pl]=+t.value;saveSet(n)}
+  if(t.dataset.ov){const[ym,k]=t.dataset.ov.split('|');const n=JSON.parse(JSON.stringify(S.set));n.monthOverride??={};n.monthOverride[ym]={...mGoal(ym),[k]:+t.value};saveSet(n)}
+});
+function csv(){const rows=[['date','half','code','category','count','rvu_each','rvu_total']];
+  for(const id of Object.keys(S.days).sort())for(const h of['am','pm'])for(const e of Object.values(S.days[id][h]||{}))rows.push([id,h.toUpperCase(),e.nm,e.cat||'',e.n,e.r,(e.n*e.r).toFixed(2)]);
+  return rows.map(r=>r.map(v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v).join(',')).join('\n')}
+
+/* ---------- connect ---------- */
+render();
+let loading=false;
+async function load(){if(!GH||loading)return;loading=true;
+  try{let st=await getJSON('settings.json');if(!st.data){await putJSON('settings.json',DEFAULT_SETTINGS,null,'Set up RVU tracker');for(const[y,d]of Object.entries(DEFAULT_DAYS)){const ex=await getJSON(`days/${y}.json`);if(!ex.data)await putJSON(`days/${y}.json`,d,null,'Add totals from spreadsheet')}st={data:DEFAULT_SETTINGS}}
+    const list=await gh('days');const nd={};
+    for(const f of Array.isArray(list)?list:[])if(/^\d{4}\.json$/.test(f.name)){const y=await getJSON('days/'+f.name);Object.assign(nd,y.data||{})}
+    for(const id of Object.keys(dirty))if(S.days[id])nd[id]=S.days[id];else delete nd[id];
+    S.set=st.data;S.days=nd;S.ready=true;$('#banner').style.display='none';setSync('Synced '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));if(S.view!=='set'||!S.draft)render()}
+  catch(e){S.ready=true;setSync('Not synced',true);const b=$('#banner');b.style.display='block';b.textContent='Could not reach your saved data on GitHub ('+(e?.message||'error')+'). It will try again; entries made now may not save.';if(e.status===401)showConnect();else render()}
+  loading=false}
+function showConnect(){S.connect=true;render()}
+if(GH)load();else showConnect();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!Object.keys(dirty).length)load()});
+setInterval(()=>{if(document.visibilityState==='visible'&&!Object.keys(dirty).length)load()},120000);
+}
+</script>
+</body>
+</html>
