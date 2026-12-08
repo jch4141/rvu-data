@@ -1,0 +1,102 @@
+{
+ "2026-09-01": {
+  "am": {
+   "manual": {
+    "n": 1,
+    "r": 614,
+    "nm": "Other RVUs"
+   },
+   "bf_tenjet": {
+    "n": 2,
+    "r": 0,
+    "nm": "TenJet (from spreadsheet)",
+    "cat": "TenJet",
+    "trk": "TenJets"
+   }
+  },
+  "pm": {}
+ },
+ "2026-10-01": {
+  "am": {
+   "manual": {
+    "n": 1,
+    "r": 624,
+    "nm": "Other RVUs"
+   },
+   "bf_tenjet": {
+    "n": 8,
+    "r": 0,
+    "nm": "TenJet (from spreadsheet)",
+    "cat": "TenJet",
+    "trk": "TenJets"
+   },
+   "bf_shockwave": {
+    "n": 4,
+    "r": 0,
+    "nm": "Shockwave (from spreadsheet)",
+    "cat": "Other procedures",
+    "trk": "Shockwave"
+   },
+   "bf_angel": {
+    "n": 6,
+    "r": 0,
+    "nm": "Angel PRP (from spreadsheet)",
+    "cat": "Injections",
+    "trk": "Angel PRP"
+   },
+   "bf_acp": {
+    "n": 1,
+    "r": 0,
+    "nm": "ACP Max (from spreadsheet)",
+    "cat": "Other procedures",
+    "trk": "ACP Max"
+   }
+  },
+  "pm": {}
+ },
+ "2026-11-01": {
+  "am": {
+   "bf_tenjet": {
+    "n": 4,
+    "r": 0,
+    "nm": "TenJet (from spreadsheet)",
+    "cat": "TenJet",
+    "trk": "TenJets"
+   },
+   "bf_shockwave": {
+    "n": 4,
+    "r": 0,
+    "nm": "Shockwave (from spreadsheet)",
+    "cat": "Other procedures",
+    "trk": "Shockwave"
+   },
+   "bf_angel": {
+    "n": 3,
+    "r": 0,
+    "nm": "Angel PRP (from spreadsheet)",
+    "cat": "Injections",
+    "trk": "Angel PRP"
+   }
+  },
+  "pm": {}
+ },
+ "2026-12-01": {
+  "am": {
+   "bf_angel": {
+    "n": 1,
+    "r": 0,
+    "nm": "Angel PRP (from spreadsheet)",
+    "cat": "Injections",
+    "trk": "Angel PRP"
+   },
+   "bf_acp": {
+    "n": 1,
+    "r": 0,
+    "nm": "ACP Max (from spreadsheet)",
+    "cat": "Other procedures",
+    "trk": "ACP Max"
+   }
+  },
+  "pm": {}
+ }
+}
