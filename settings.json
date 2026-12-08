@@ -450,10 +450,10 @@
   }
  ],
  "goals": {
-  "annual": 6774,
-  "monthly": 565,
-  "contract": 575,
-  "weekly": 147,
+  "annual": 6486.32,
+  "monthly": 540.53,
+  "contract": 540.53,
+  "weekly": 141,
   "daily": 42,
   "half": 21
  },
@@ -485,16 +485,16 @@
   }
  },
  "comp": {
-  "rate": 55.11,
+  "rate": 55.24,
   "payout": 90,
   "stipends": [
    {
     "name": "Queens",
-    "amt": 35790
+    "amt": 41336
    },
    {
     "name": "Asst Pro",
-    "amt": 27000
+    "amt": 31556
    }
   ],
   "fte": 0.1
