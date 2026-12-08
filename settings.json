@@ -1,0 +1,567 @@
+{
+ "codes": [
+  {
+   "id": "c00",
+   "name": "Tobacco cessation",
+   "rvu": 0.24,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c01",
+   "name": "Consult 3",
+   "rvu": 1.8,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c02",
+   "name": "Consult 4",
+   "rvu": 2.69,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c03",
+   "name": "Consult 5",
+   "rvu": 3.75,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c04",
+   "name": "New 3",
+   "rvu": 1.6,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c05",
+   "name": "New 4",
+   "rvu": 2.6,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c06",
+   "name": "New 5",
+   "rvu": 3.5,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c07",
+   "name": "Est 3",
+   "rvu": 1.3,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c08",
+   "name": "Est 4",
+   "rvu": 1.92,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c09",
+   "name": "Est 5",
+   "rvu": 2.8,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c10",
+   "name": "G code",
+   "rvu": 0.3,
+   "cat": "E/M visits",
+   "track": ""
+  },
+  {
+   "id": "c53",
+   "name": "Video 10 mins",
+   "rvu": 0.7,
+   "cat": "Virtual visits",
+   "track": ""
+  },
+  {
+   "id": "c54",
+   "name": "Video 3",
+   "rvu": 1.3,
+   "cat": "Virtual visits",
+   "track": ""
+  },
+  {
+   "id": "c55",
+   "name": "Video 4",
+   "rvu": 1.92,
+   "cat": "Virtual visits",
+   "track": ""
+  },
+  {
+   "id": "c56",
+   "name": "Phone 10 mins",
+   "rvu": 0.25,
+   "cat": "Virtual visits",
+   "track": ""
+  },
+  {
+   "id": "c57",
+   "name": "Phone 3",
+   "rvu": 0.5,
+   "cat": "Virtual visits",
+   "track": ""
+  },
+  {
+   "id": "c58",
+   "name": "Phone 4",
+   "rvu": 0.75,
+   "cat": "Virtual visits",
+   "track": ""
+  },
+  {
+   "id": "c40",
+   "name": "Calcific tendonitis",
+   "rvu": 4.48,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c41",
+   "name": "Shoulder single",
+   "rvu": 8.54,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c42",
+   "name": "Shoulder multiple",
+   "rvu": 11.01,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c43",
+   "name": "Elbow",
+   "rvu": 5.44,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c44",
+   "name": "Adductor",
+   "rvu": 4.74,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c45",
+   "name": "Adductor/hamstring",
+   "rvu": 4.74,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c46",
+   "name": "Knee",
+   "rvu": 4.74,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c47",
+   "name": "Adductor/hamstring multiple",
+   "rvu": 6.06,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c48",
+   "name": "Achilles",
+   "rvu": 2.92,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c49",
+   "name": "Foot/toe",
+   "rvu": 4.59,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c50",
+   "name": "Plantar fascia",
+   "rvu": 5.4,
+   "cat": "TenJet",
+   "track": "TenJets"
+  },
+  {
+   "id": "c11",
+   "name": "Tendon/ligament",
+   "rvu": 1.42,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c12",
+   "name": "Tendon origin",
+   "rvu": 1.42,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c13",
+   "name": "SI",
+   "rvu": 1.33,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c14",
+   "name": "1-2 trigger points",
+   "rvu": 0.66,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c15",
+   "name": ">3 trigger points",
+   "rvu": 0.75,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c16",
+   "name": "Ganglion cyst",
+   "rvu": 1.37,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c17",
+   "name": "Carpal tunnel",
+   "rvu": 1.61,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c18",
+   "name": "Minor joint",
+   "rvu": 0.66,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c19",
+   "name": "Intermediate joint",
+   "rvu": 0.68,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c20",
+   "name": "Major joint",
+   "rvu": 0.79,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c21",
+   "name": "US needle",
+   "rvu": 0.67,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c22",
+   "name": "Small + US",
+   "rvu": 0.89,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c23",
+   "name": "Intermediate US",
+   "rvu": 1,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c24",
+   "name": "Large US",
+   "rvu": 1.1,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c25",
+   "name": "Ganglion cyst (US)",
+   "rvu": 1.37,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c26",
+   "name": "PRP",
+   "rvu": 2.77,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c27",
+   "name": "Angel PRP",
+   "rvu": 2.77,
+   "cat": "Injections",
+   "track": "Angel PRP"
+  },
+  {
+   "id": "c28",
+   "name": "BMAC",
+   "rvu": 10.8,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c29",
+   "name": "BMAC bilateral",
+   "rvu": 16.2,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c30",
+   "name": "Amnion 0.5",
+   "rvu": 1.61,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c31",
+   "name": "Amnion 1.0",
+   "rvu": 1.61,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c32",
+   "name": "Amnion 2",
+   "rvu": 1.61,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c33",
+   "name": "Lipogems",
+   "rvu": 10.8,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c34",
+   "name": "Lipogems bilateral",
+   "rvu": 10.8,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c35",
+   "name": "Prolotherapy",
+   "rvu": 0.75,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c36",
+   "name": "Peripheral nerve",
+   "rvu": 1.42,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c37",
+   "name": "Morton neuroma",
+   "rvu": 1.42,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c38",
+   "name": "Carpal tunnel release",
+   "rvu": 4.97,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c39",
+   "name": "Trigger finger release",
+   "rvu": 3.11,
+   "cat": "Injections",
+   "track": ""
+  },
+  {
+   "id": "c51",
+   "name": "Shockwave",
+   "rvu": 0,
+   "cat": "Other procedures",
+   "track": "Shockwave"
+  },
+  {
+   "id": "c52",
+   "name": "ACP Max",
+   "rvu": 0,
+   "cat": "Other procedures",
+   "track": "ACP Max"
+  },
+  {
+   "id": "c59",
+   "name": "OMM 1-2 regions",
+   "rvu": 0.46,
+   "cat": "OMM",
+   "track": ""
+  },
+  {
+   "id": "c60",
+   "name": "OMM 3-4 regions",
+   "rvu": 0.71,
+   "cat": "OMM",
+   "track": ""
+  },
+  {
+   "id": "c61",
+   "name": "OMM 5-6 regions",
+   "rvu": 0.96,
+   "cat": "OMM",
+   "track": ""
+  },
+  {
+   "id": "c62",
+   "name": "Complete US",
+   "rvu": 0.63,
+   "cat": "Ultrasound",
+   "track": ""
+  },
+  {
+   "id": "c63",
+   "name": "Limited US",
+   "rvu": 0.49,
+   "cat": "Ultrasound",
+   "track": ""
+  }
+ ],
+ "goals": {
+  "annual": 6774,
+  "monthly": 565,
+  "contract": 575,
+  "weekly": 147,
+  "daily": 42,
+  "half": 21
+ },
+ "weekday": [
+  42,
+  42,
+  21,
+  0,
+  42,
+  0,
+  0
+ ],
+ "monthOverride": {
+  "2026-09": {
+   "g": 540,
+   "c": 575
+  },
+  "2026-10": {
+   "g": 540,
+   "c": 575
+  },
+  "2026-11": {
+   "g": 540,
+   "c": 575
+  },
+  "2026-12": {
+   "g": 540,
+   "c": 575
+  }
+ },
+ "comp": {
+  "rate": 55.11,
+  "payout": 90,
+  "stipends": [
+   {
+    "name": "Queens",
+    "amt": 35790
+   },
+   {
+    "name": "Asst Pro",
+    "amt": 27000
+   }
+  ],
+  "fte": 0.1
+ },
+ "fyStart": 9,
+ "sched": {
+  "weekdays": 208,
+  "vacation": 20,
+  "holidays": 6
+ },
+ "official": {
+  "2026-09": 614,
+  "2026-10": 624
+ },
+ "prior": {
+  "2025": {
+   "rvu": 6478,
+   "rate": 55.11
+  }
+ },
+ "schedules": [
+  {
+   "from": "2000-01-01",
+   "a": [
+    "full",
+    "full",
+    "am",
+    "off",
+    "full",
+    "off",
+    "off"
+   ],
+   "b": null
+  },
+  {
+   "from": "2027-01-01",
+   "a": [
+    "full",
+    "full",
+    "am",
+    "off",
+    "full",
+    "off",
+    "off"
+   ],
+   "b": null
+  },
+  {
+   "from": "2027-03-01",
+   "a": [
+    "full",
+    "full",
+    "full",
+    "off",
+    "am",
+    "off",
+    "off"
+   ],
+   "b": [
+    "am",
+    "full",
+    "full",
+    "off",
+    "am",
+    "off",
+    "off"
+   ]
+  }
+ ]
+}
