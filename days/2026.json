@@ -118,6 +118,12 @@
     "r": 1.92,
     "nm": "Est 4",
     "cat": "E/M visits"
+   },
+   "c11": {
+    "n": 1,
+    "r": 1.42,
+    "nm": "Tendon/ligament",
+    "cat": "Injections"
    }
   },
   "pm": {}
