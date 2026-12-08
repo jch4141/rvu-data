@@ -124,6 +124,12 @@
     "r": 1.42,
     "nm": "Tendon/ligament",
     "cat": "Injections"
+   },
+   "c10": {
+    "n": 1,
+    "r": 0.3,
+    "nm": "G code",
+    "cat": "E/M visits"
    }
   },
   "pm": {}
