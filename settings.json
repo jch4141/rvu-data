@@ -450,12 +450,12 @@
   }
  ],
  "goals": {
-  "annual": 6486.32,
+  "annual": 6463,
   "monthly": 540.53,
   "contract": 540.53,
   "weekly": 141,
-  "daily": 42,
-  "half": 21
+  "daily": 41.7,
+  "half": 20.9
  },
  "weekday": [
   42,
