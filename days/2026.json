@@ -209,6 +209,12 @@
     "r": 0.3,
     "nm": "G code",
     "cat": "E/M visits"
+   },
+   "c09": {
+    "n": 1,
+    "r": 2.8,
+    "nm": "Est 5",
+    "cat": "E/M visits"
    }
   }
  }
