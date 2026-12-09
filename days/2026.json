@@ -191,6 +191,12 @@
     "r": 2.6,
     "nm": "New 4",
     "cat": "E/M visits"
+   },
+   "c24": {
+    "n": 1,
+    "r": 1.1,
+    "nm": "Large US",
+    "cat": "Injections"
    }
   }
  }
