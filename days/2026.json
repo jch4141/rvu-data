@@ -193,7 +193,7 @@
     "cat": "E/M visits"
    },
    "c24": {
-    "n": 7,
+    "n": 8,
     "r": 1.1,
     "nm": "Large US",
     "cat": "Injections"
@@ -215,6 +215,12 @@
     "r": 2.8,
     "nm": "Est 5",
     "cat": "E/M visits"
+   },
+   "c23": {
+    "n": 1,
+    "r": 1,
+    "nm": "Intermediate US",
+    "cat": "Injections"
    }
   }
  }
