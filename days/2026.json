@@ -256,6 +256,12 @@
     "r": 3.5,
     "nm": "New 5",
     "cat": "E/M visits"
+   },
+   "c02": {
+    "n": 1,
+    "r": 2.69,
+    "nm": "Consult 4",
+    "cat": "E/M visits"
    }
   },
   "pm": {}
