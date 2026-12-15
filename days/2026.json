@@ -316,6 +316,12 @@
     "r": 1.92,
     "nm": "Est 4",
     "cat": "E/M visits"
+   },
+   "c02": {
+    "n": 1,
+    "r": 2.69,
+    "nm": "Consult 4",
+    "cat": "E/M visits"
    }
   },
   "pm": {}
