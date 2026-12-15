@@ -328,6 +328,12 @@
     "r": 3.5,
     "nm": "New 5",
     "cat": "E/M visits"
+   },
+   "c09": {
+    "n": 1,
+    "r": 2.8,
+    "nm": "Est 5",
+    "cat": "E/M visits"
    }
   },
   "pm": {}
