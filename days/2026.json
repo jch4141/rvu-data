@@ -394,6 +394,12 @@
     "r": 5.44,
     "nm": "Elbow",
     "cat": "TenJet"
+   },
+   "c50": {
+    "n": 1,
+    "r": 5.4,
+    "nm": "Plantar fascia",
+    "cat": "TenJet"
    }
   },
   "pm": {}
