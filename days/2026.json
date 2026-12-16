@@ -374,5 +374,16 @@
     "cat": "Injections"
    }
   }
+ },
+ "2026-12-16": {
+  "am": {
+   "c45": {
+    "n": 1,
+    "r": 4.74,
+    "nm": "Adductor/hamstring",
+    "cat": "TenJet"
+   }
+  },
+  "pm": {}
  }
 }
