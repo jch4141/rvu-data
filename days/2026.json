@@ -435,6 +435,12 @@
     "r": 0.3,
     "nm": "G code",
     "cat": "E/M visits"
+   },
+   "c24": {
+    "n": 1,
+    "r": 1.1,
+    "nm": "Large US",
+    "cat": "Injections"
    }
   },
   "pm": {}
