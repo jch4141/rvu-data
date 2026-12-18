@@ -473,6 +473,12 @@
     "r": 2.6,
     "nm": "New 4",
     "cat": "E/M visits"
+   },
+   "c10": {
+    "n": 1,
+    "r": 0.3,
+    "nm": "G code",
+    "cat": "E/M visits"
    }
   }
  }
