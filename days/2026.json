@@ -449,6 +449,13 @@
     "cat": "Injections"
    }
   },
-  "pm": {}
+  "pm": {
+   "c02": {
+    "n": 1,
+    "r": 2.69,
+    "nm": "Consult 4",
+    "cat": "E/M visits"
+   }
+  }
  }
 }
