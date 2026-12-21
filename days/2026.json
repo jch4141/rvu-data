@@ -525,6 +525,12 @@
     "r": 2.6,
     "nm": "New 4",
     "cat": "E/M visits"
+   },
+   "c23": {
+    "n": 1,
+    "r": 1,
+    "nm": "Intermediate US",
+    "cat": "Injections"
    }
   },
   "pm": {}
