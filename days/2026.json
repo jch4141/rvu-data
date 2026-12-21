@@ -533,6 +533,13 @@
     "cat": "Injections"
    }
   },
-  "pm": {}
+  "pm": {
+   "c08": {
+    "n": 1,
+    "r": 1.92,
+    "nm": "Est 4",
+    "cat": "E/M visits"
+   }
+  }
  }
 }
