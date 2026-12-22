@@ -571,5 +571,22 @@
     "cat": "E/M visits"
    }
   }
+ },
+ "2026-12-22": {
+  "am": {
+   "c55": {
+    "n": 1,
+    "r": 1.92,
+    "nm": "Video 4",
+    "cat": "Virtual visits"
+   },
+   "c10": {
+    "n": 1,
+    "r": 0.3,
+    "nm": "G code",
+    "cat": "E/M visits"
+   }
+  },
+  "pm": {}
  }
 }
