@@ -653,6 +653,12 @@
     "r": 1.92,
     "nm": "Video 4",
     "cat": "Virtual visits"
+   },
+   "c10": {
+    "n": 1,
+    "r": 0.3,
+    "nm": "G code",
+    "cat": "E/M visits"
    }
   }
  }
