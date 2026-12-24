@@ -758,6 +758,12 @@
     "r": 1,
     "nm": "Intermediate US",
     "cat": "Injections"
+   },
+   "c08": {
+    "n": 1,
+    "r": 1.92,
+    "nm": "Est 4",
+    "cat": "E/M visits"
    }
   },
   "pm": {}
