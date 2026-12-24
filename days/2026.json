@@ -752,6 +752,12 @@
     "r": 0.3,
     "nm": "G code",
     "cat": "E/M visits"
+   },
+   "c23": {
+    "n": 1,
+    "r": 1,
+    "nm": "Intermediate US",
+    "cat": "Injections"
    }
   },
   "pm": {}
