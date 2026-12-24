@@ -716,6 +716,12 @@
     "r": 2.69,
     "nm": "Consult 4",
     "cat": "E/M visits"
+   },
+   "c63": {
+    "n": 1,
+    "r": 0.49,
+    "nm": "Limited US",
+    "cat": "Ultrasound"
    }
   },
   "pm": {}
